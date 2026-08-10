@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Calculadora Vivienda">
+<link rel="manifest" href="manifest.json">
+<title>Calculadora de Vivienda</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--gold:#d6a84f;--good:#0f766e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(135deg,#111827,#374151);color:#fff;padding:22px 16px 20px;position:sticky;top:0;z-index:10;box-shadow:0 3px 15px #0002}
+h1{font-size:22px;margin:0 0 5px}.sub{font-size:13px;color:#d1d5db}.wrap{max-width:900px;margin:auto;padding:14px 12px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #0000000a}
+h2{font-size:17px;margin:0 0 14px}h3{font-size:14px;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{font-size:12px;font-weight:700;color:#4b5563;display:block;margin-bottom:5px}
+input,select,button,textarea{font:inherit}input,select{width:100%;min-height:44px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid #d6a84f55;border-color:var(--gold)}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:11px;padding:11px 14px;font-weight:700;cursor:pointer}
+.secondary{background:#fff;color:var(--ink);border:1px solid #d1d5db;border-radius:11px;padding:10px 13px;font-weight:700;cursor:pointer}
+.danger{color:#b91c1c;background:#fff;border:1px solid #fecaca;border-radius:9px;padding:7px 10px;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.metric{background:#f9fafb;border:1px solid var(--line);border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:19px;margin-top:3px}
+.total{background:#111827;color:#fff;border-radius:14px;padding:16px}.total small{color:#d1d5db}.total strong{font-size:27px;display:block;margin-top:3px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;vertical-align:middle}th{background:#f9fafb;position:sticky;top:0}
+.room-input{min-width:145px}.num{width:82px}.obs{min-width:180px}.area{font-weight:700;white-space:nowrap}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.level{border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.level.selected{border:2px solid var(--gold);background:#fffbeb}.level b{display:block}.price{font-size:20px;font-weight:800;margin-top:4px}.desc{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.35}
+.note{font-size:11px;color:var(--muted);line-height:1.5}.hidden{display:none}
+footer{text-align:center;color:#9ca3af;font-size:11px;margin-top:18px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}.levels{grid-template-columns:1fr}.card{padding:13px}h1{font-size:20px}}
+@media print{header{position:static}.actions,.danger{display:none!important}.wrap{max-width:none}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding:0 12px"><h1>Calculadora de Vivienda</h1><div class="sub">Áreas, costos de construcción y acabados · Ecuador</div></div></header>
+<main class="wrap">
+<section class="card">
+<h2>Configuración del proyecto</h2>
+<div class="grid">
+<div><label>Cliente / Proyecto</label><input id="project" value="Proyecto Residencial"></div>
+<div><label>Fecha</label><input id="date" type="date"></div>
+<div><label>Factor de muros y circulación (%)</label><input id="wall" type="number" min="0" step="0.1" value="10"></div>
+</div>
+<h3>Nivel de acabado</h3>
+<div id="levels" class="levels"></div>
+</section>
+
+<section class="card">
+<h2>Ambientes / Espacios</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Ambiente</th><th>Largo m</th><th>Ancho m</th><th>Cant.</th><th>Área unitaria</th><th>Área total</th><th>Observaciones</th><th></th></tr></thead>
+<tbody id="rooms"></tbody>
+</table></div>
+<div class="actions"><button class="primary" onclick="addRoom()">+ Agregar ambiente</button><button class="secondary" onclick="resetRooms()">Restaurar ambientes</button></div>
+</section>
+
+<section class="card">
+<h2>Resumen de áreas</h2>
+<div class="summary">
+<div class="metric"><small>Área útil neta</small><strong id="net">0 m²</strong></div>
+<div class="metric"><small>Muros y circulación</small><strong id="walls">0 m²</strong></div>
+</div>
+<div class="total" style="margin-top:10px"><small>ÁREA TOTAL DE CONSTRUCCIÓN (BRUTO)</small><strong id="gross">0 m²</strong></div>
+</section>
+
+<section class="card">
+<h2>Presupuesto estimado</h2>
+<div id="budget"></div>
+<p class="note">Cálculo preliminar: costo directo = área bruta × costo/m². Se agrega 10% por imprevistos y honorarios. Los valores son referenciales y deben ajustarse al proyecto, ubicación, mercado y especificaciones reales.</p>
+</section>
+
+<section class="card">
+<h2>Especificaciones de acabados</h2>
+<label>Consultar nivel</label><select id="specLevel"></select>
+<div class="table-wrap" style="margin-top:10px"><table style="min-width:650px">
+<thead><tr><th>Rubro / Elemento</th><th>Especificación</th><th>Comentarios</th></tr></thead>
+<tbody id="specs"></tbody>
+</table></div>
+</section>
+
+<section class="card">
+<h2>Acciones</h2>
+<div class="actions">
+<button class="primary" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+<button class="secondary" onclick="exportData()">💾 Exportar proyecto</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">📂 Importar proyecto</button>
+<input id="importFile" class="hidden" type="file" accept=".json" onchange="importData(event)">
+<button class="danger" onclick="clearProject()">Borrar proyecto</button>
+</div>
+<p class="note">La aplicación funciona en el navegador y guarda automáticamente los cambios en el dispositivo. También puede instalarse como aplicación en Android o iPhone cuando se aloja en un sitio web con HTTPS.</p>
+</section>
+<footer>Calculadora de Vivienda · versión móvil</footer>
+</main>
+<script>
+const defaultRooms=[
+["Dormitorio Principal",3,3.5,1,"Incluye baño privado y closet"],
+["Walkin closet",3,3,1,"Área de closet vestidor"],
+["Dormitorio 2",3.2,3,1,"Para dos camas de 1 plaza. Incluye closet"],
+["Dormitorio 3",3,3,1,"Estudio / Habitación de visitas"],
+["Sala de Estar",4.5,4,1,"Integrada con espacio social"],
+["Comedor Principal",3.5,3.5,1,"Mesa para 6 a 8 puestos"],
+["Cocina",3.5,3,1,"Diseño en L con desayunador"],
+["Baño Completo 1",2.2,1.5,1,"Baño compartido dormitorios secundarios"],
+["Baño Social (Medio)",1.8,1.2,1,"Cerca a sala y comedor"],
+["Área de Lavado y Servicio",2.5,2,1,"Lavadera y espacio para lavadora/secadora"],
+["Hall / Pasillo Interno",3,1.2,1,"Distribución a dormitorios"],
+["Garaje / Estacionamiento",5,3,1,"Cubierto"],
+["Porche / Estar Exterior",3,2,1,"Ingreso principal"]
+];
+const levels=[
+{name:"Económico",price:380,desc:"Materiales funcionales, cerámicos nacionales, pintura estándar, perfilería de aluminio básica y aparatos sanitarios estándar."},
+{name:"Medio",price:580,desc:"Porcelanato/piso flotante de alto tráfico, mesones de granito, grifería monomando, iluminación LED y carpintería MDF."},
+{name:"Alto",price:850,desc:"Porcelanatos importados/madera estructurada, cuarzo/mármol, grifería de alta gama, domótica y ventanería termo-acústica."}
+];
+const specs=[
+["Estructura y Cimentación","Hormigón armado convencional, losa fundida.","Norma de construcción sísmica"],
+["Muros y Paredes","Mampostería de ladrillo/bloque con enlucido liso y pintura látex.","Pintura base agua e interiores"],
+["Pisos en Áreas Sociales","Cerámica nacional 45x45 cm.","Alta durabilidad"],
+["Pisos en Dormitorios","Cerámica nacional o piso flotante básico 7mm.","Acabado cálido"],
+["Revestimiento Baños/Cocina","Cerámica en paredes de ducha hasta 1.80m.","Sello impermeable"],
+["Mesones (Cocina/Baños)","Hormigón revestido con cerámica o azulejo.","Resistencia a manchas y calor"],
+["Carpintería / Muebles","Muebles bajos de cocina en MDF/Melamina estándar.","Optimización de almacenamiento"],
+["Puertas Interiores","Puertas tamboradas de madera / MDF pintadas.","Incluye bisagras de acero"],
+["Ventanería","Aluminio serie 20 ó 25 con vidrio claro 4mm.","Aislamiento básico"],
+["Aparatos Sanitarios","Inodoros y lavamanos de tanque estándar.","Ahorro de agua"],
+["Griferías","Grifería de pomo básico monomando latón.","Garantía de repuestos"],
+["Instalaciones Eléctricas","Puntos básicos, accesorios estándar.","Seguridad eléctrica"],
+["Tumbados / Cielos Rasos","Yeso o losa revocada con pintura blanca.","Estética limpia"],
+["Cubierta / Techos","Estructura metálica con teja duratecho / fibro-cemento.","Protección contra filtraciones"]
+];
+let state={project:"Proyecto Residencial",date:new Date().toISOString().slice(0,10),wall:10,level:"Económico",rooms:JSON.parse(JSON.stringify(defaultRooms))};
+
+const money=n=>new Intl.NumberFormat("es-EC",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
+function save(){localStorage.setItem("calcVivienda",JSON.stringify(state))}
+function load(){try{let x=JSON.parse(localStorage.getItem("calcVivienda"));if(x) state=x}catch(e){}}
+function renderLevels(){
+ document.getElementById("levels").innerHTML=levels.map(l=>`<div class="level ${state.level===l.name?"selected":""}" onclick="selectLevel('${l.name}')"><b>${l.name}</b><div class="price">${money(l.price)}/m²</div><div class="desc">${l.desc}</div></div>`).join("");
+}
+function selectLevel(n){state.level=n;render();save()}
+function renderRooms(){
+ const body=document.getElementById("rooms");
+ body.innerHTML=state.rooms.map((r,i)=>`<tr>
+<td><input class="room-input" value="${esc(r[0])}" oninput="upd(${i},0,this.value)"></td>
+<td><input class="num" type="number" min="0" step="0.01" value="${r[1]}" oninput="upd(${i},1,this.value)"></td>
+<td><input class="num" type="number" min="0" step="0.01" value="${r[2]}" oninput="upd(${i},2,this.value)"></td>
+<td><input class="num" type="number" min="0" step="1" value="${r[3]}" oninput="upd(${i},3,this.value)"></td>
+<td class="area">${fmt(r[1]*r[2])} m²</td><td class="area">${fmt(r[1]*r[2]*r[3])} m²</td>
+<td><input class="obs" value="${esc(r[4]||"")}" oninput="upd(${i},4,this.value)"></td>
+<td><button class="danger" onclick="delRoom(${i})">×</button></td></tr>`).join("");
+}
+function upd(i,j,v){state.rooms[i][j]=(j===0||j===4)?v:Number(v)||0;recalc();save()}
+function addRoom(){state.rooms.push(["Nuevo ambiente",3,3,1,""]);render();save()}
+function delRoom(i){state.rooms.splice(i,1);render();save()}
+function resetRooms(){state.rooms=JSON.parse(JSON.stringify(defaultRooms));render();save()}
+function fmt(n){return Number(n||0).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function recalc(){
+ let net=state.rooms.reduce((s,r)=>s+(Number(r[1])||0)*(Number(r[2])||0)*(Number(r[3])||0),0);
+ let walls=net*(Number(state.wall)||0)/100, gross=net+walls, lev=levels.find(x=>x.name===state.level)||levels[0];
+ document.getElementById("net").textContent=fmt(net)+" m²";
+ document.getElementById("walls").textContent=fmt(walls)+" m²";
+ document.getElementById("gross").textContent=fmt(gross)+" m²";
+ document.getElementById("budget").innerHTML=`<div class="summary">
+${levels.map(l=>{let direct=gross*l.price,total=direct*1.10;return `<div class="metric" style="${l.name===state.level?'border:2px solid #d6a84f':''}"><small>${l.name}${l.name===state.level?" · SELECCIONADO":""}</small><strong>${money(total)}</strong><small>${money(l.price)}/m² · directo ${money(direct)}</small></div>`}).join("")}</div>`;
+ renderSpecs();
+}
+function renderSpecs(){
+ let lev=state.specLevel||state.level;
+ document.getElementById("specLevel").value=lev;
+ const idx=levels.findIndex(x=>x.name===lev);
+ const all=[
+ [["Hormigón armado convencional, losa fundida."],["Hormigón armado con aditivos impermeabilizantes."],["Hormigón armado, estructura mixta o metálica según diseño."]],
+ [["Mampostería de ladrillo/bloque con enlucido liso y pintura látex."],["Mampostería con empaste interior y pintura lavable de primera."],["Empaste interior perfecto, papel tapiz decorativo / revestimientos de piedra."]],
+ [["Cerámica nacional 45x45 cm."],["Porcelanato formato 60x60 cm o piso flotante 8mm."],["Porcelanato importado formato grande 120x60 cm o madera de ingeniería."]],
+ [["Cerámica nacional o piso flotante básico 7mm."],["Piso flotante de alto tráfico (8mm) / Vinil SPC."],["Piso de madera natural tratada o SPC de alta gama."]],
+ [["Cerámica en paredes de ducha hasta 1.80m."],["Porcelanato de piso a techo en zonas húmedas."],["Porcelanato y mosaicos decorativos de piso a techo."]],
+ [["Hormigón revestido con cerámica o azulejo."],["Granito natural pulido (Nacional/Importado)."],["Cuarzo (Silestone) o Mármol pulido."]],
+ [["Muebles bajos de cocina en MDF/Melamina estándar."],["Muebles altos y bajos en Melamina 18mm con cantos PVC."],["Muebles modulares de diseño, melanina RH, herrajes de cierre lento."]],
+ [["Puertas tamboradas de madera / MDF pintadas."],["Puertas semimapeadas / MDF ruteado con laca."],["Puertas sólidas en madera/MDF termolaminado, cerraduras de alta seguridad."]],
+ [["Aluminio serie 20 ó 25 con vidrio claro 4mm."],["Aluminio serie 80 ó perfiles de PVC con vidrio 6mm."],["Perfiles de PVC termo-acústicos con doble vidrio hermético (DVH)."]],
+ [["Inodoros y lavamanos de tanque estándar (Edesa/FV básico)."],["Inodoros de una sola pieza (One-Piece) y lavamanos de sobreponer."],["Inodoros suspendidos / fijos de alta eficiencia con diseño exclusivo."]],
+ [["Grifería de pomo básico monomando latón."],["Griferías monomando cromadas de alta calidad."],["Griferías empotradas monomando, acabado negro mate, dorado o cepillado."]],
+ [["Puntos básicos, accesorios estándar."],["Puntos de iluminación recessed LED, puntos 220V para cocina/secadora."],["Iluminación domotizada, rieles magnéticos LED, tableros inteligentes."]],
+ [["Yeso o losa revocada con pintura blanca."],["Tumbado de Gypsum plano con luz indirecta decorativa."],["Diseños en Gypsum con gargantas de luz y detalles en madera."]],
+ [["Estructura metálica con teja duratecho / fibro-cemento."],["Teja de arcilla sobre losa / estructura de acero impermeabilizada."],["Losa ajardinada, teja plana esmaltada o cubierta termoacústica aislada."]]
+ ];
+ document.getElementById("specs").innerHTML=specs.map((s,i)=>`<tr><td><b>${s[0]}</b></td><td>${all[i][idx][0]}</td><td>${s[2]}</td></tr>`).join("");
+}
+function render(){
+ document.getElementById("project").value=state.project;document.getElementById("date").value=state.date;document.getElementById("wall").value=state.wall;
+ renderLevels();renderRooms();recalc();
+}
+function esc(s){return String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;")}
+function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(state.project||"proyecto").replaceAll(/[^a-z0-9áéíóúñ_-]+/gi,"_")+".json";a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);render();save()}catch(x){alert("Archivo no válido")}};r.readAsText(f)}
+function clearProject(){if(confirm("¿Borrar los datos guardados de este proyecto?")){localStorage.removeItem("calcVivienda");location.reload()}}
+document.getElementById("project").oninput=e=>{state.project=e.target.value;save()};
+document.getElementById("date").oninput=e=>{state.date=e.target.value;save()};
+document.getElementById("wall").oninput=e=>{state.wall=Number(e.target.value)||0;recalc();save()};
+document.getElementById("specLevel").onchange=e=>{state.specLevel=e.target.value;renderSpecs();save()};
+load();render();
+if("serviceWorker"in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body></html>
